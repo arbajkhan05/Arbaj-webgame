@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game & GK Portal with Arbaj</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#0f2027;color:#fff;min-height:100vh}
+.container{width:90%;max-width:900px;margin:auto}
+.auth-box{width:350px;max-width:95%;margin:80px auto;background:#1e293b;padding:30px;border-radius:15px;box-shadow:0 0 20px #16a8d4}
+.auth-box h1{text-align:center;margin-bottom:25px}
+input,textarea{width:100%;padding:12px;margin:8px 0;border:none;border-radius:8px;outline:none}
+button{border:none;padding:12px 18px;border-radius:8px;cursor:pointer;background:#39e2c3;color:rgb(14, 14, 14);font-size:15px;margin:5px}
+button:hover{opacity:.85}
+.switch{text-align:center;margin-top:15px;color:#dbcf28;cursor:pointer}
+.error{color:#ff7777;text-align:center;margin-top:10px}
+#dashboard{display:none}
+header{background:#1b2335;padding:18px;margin-bottom:25px}
+header .container{display:flex;justify-content:space-between;align-items:center}
+.logout{background:#e53935}
+.welcome{margin:20px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.card{background:#1b2335;padding:25px;border-radius:15px;text-align:center}
+.card h2{margin-bottom:10px}
+.score{font-size:28px;color:#5fa2ff}
+.section{background:#1b2335;margin-top:25px;padding:25px;border-radius:15px}
+.section h2{margin-bottom:15px}
+#board{width:300px;max-width:100%;margin:20px auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.cell{height:90px;background:#29344d;border:2px solid #101522;font-size:35px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cell:hover{background:#1e2f5f}
+#gameMessage,#gkQuestion{text-align:center;margin:15px 0}
+.option{width:100%;margin:7px 0;background:#74bcba}
+.center{text-align:center}
+#jumpGame{display:block;width:100%;max-width:600px;height:250px;margin:20px auto;background:#8ed6ff;border:3px solid white;border-radius:10px}
+.jumpInfo,.speedInfo{text-align:center;margin:10px;font-size:18px}
+.jumpButton{background:#e67e22}
+.contact-box{max-width:600px;margin:auto}
+.contact-title,.contact-info{text-align:center;margin-bottom:20px}
+.contact-info{line-height:1.7}
+.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(45px,1fr));gap:8px;max-width:420px;margin:20px auto}
+.memory-card{height:72px;margin:0;background:#34425f;border:2px solid #5fa2ff;font-size:27px;font-weight:bold}
+.memory-card.matched{background:#1be335;border-color:#7ff0b0}
+.memory-card:disabled{opacity:1}
+.memory-stats{text-align:center;line-height:1.8}
+@media(max-width:500px){
+.auth-box{margin-top:40px}
+header .container{flex-direction:column;gap:10px}
+#jumpGame{height:220px}
+.section{padding:16px}
+.memory-card{height:60px;font-size:23px}
+}
+</style>
+</head>
+<body>
+
+<div id="loginPage">
+<div class="auth-box">
+<h1>🎮Games portal with Arbaj </h1>
+<input id="loginUsername" placeholder="Username" autocomplete="username">
+<input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+<button style="width:100%" onclick="login()">Login</button>
+<p class="switch" onclick="showRegister()">Create New Account Here</p>
+<p id="loginError" class="error"></p>
+</div>
+</div>
+
+<div id="registerPage" style="display:none">
+<div class="auth-box">
+<h1>📝 Register</h1>
+<input id="registerUsername" placeholder="Create Username">
+<input type="password" id="registerPassword" placeholder="Create Password">
+<input type="password" id="confirmPassword" placeholder="Confirm Password">
+<button style="width:100%" onclick="register()">Register</button>
+<p class="switch" onclick="showLogin()">Already have an account? Login</p>
+<p id="registerError" class="error"></p>
+</div>
+</div>
+
+<div id="dashboard">
+<header><div class="container">
+<h2>🎮Games portal with Arbaj </h2>
+<button class="logout" onclick="logout()">Logout</button>
+</div></header>
+<main class="container">
+
+<div class="welcome">
+<h2>Welcome, <span id="playerName"></span> 👋</h2>
+<p>Play games and grow your score!</p>
+</div>
+
+<div class="cards">
+<div class="card"><h2>🎮 Games</h2><p class="score" id="gameScore">0</p></div>
+<div class="card"><h2>🧠 GK</h2><p class="score" id="gkScore">0</p></div>
+<div class="card"><h2>🏆 Total</h2><p class="score" id="totalScore">0</p></div>
+</div>
+
+<div class="section">
+<h2>❌⭕ Tic-Tac-Toe</h2>
+<p class="center">You play X and computer plays O.</p>
+<div id="board"></div>
+<p id="gameMessage"></p>
+<div class="center"><button onclick="restartGame()">🔄 Restart</button></div>
+</div>
+
+<div class="section">
+<h2>🏃 Jumping Game</h2>
+<p class="center">Press Space or tap JUMP to avoid the obstacle!</p>
+<canvas id="jumpGame" width="600" height="250"></canvas>
+<div class="jumpInfo">Score: <span id="jumpScore">0</span></div>
+<div class="speedInfo">⚡ Speed: <span id="jumpSpeedText">5</span></div>
+<p id="jumpMessage" class="center">Press Start Game when you are ready.</p>
+<div class="center">
+<button onclick="startJumpGame()">▶️ Start Game</button>
+<button class="jumpButton" onclick="jumpPlayer()">⬆️ JUMP</button>
+<button onclick="restartJumpGame()">🔄 Restart</button>
+</div>
+</div>
+
+<div class="section">
+<h2>🧠High Level GK Quiz</h2>
+<p id="gkQuestion"></p>
+<div id="options"></div>
+<p class="center">GK Score: <span id="quizScore">0</span></p>
+<div class="center"><button onclick="nextQuestion()">Next Question</button></div>
+</div>
+
+<div class="section">
+<h2>🃏 Memory Match Challenge</h2>
+<p class="center">Find all matching emoji pairs!</p>
+<div class="memory-stats">
+Moves: <strong id="memoryMoves">0</strong> |
+Pairs: <strong id="memoryPairs">0</strong>/8
+</div>
+<div id="memoryGrid" class="memory-grid"></div>
+<p id="memoryMessage" class="center">Tap any two cards to find a pair.</p>
+<div class="center"><button onclick="startMemoryGame()">🔄 Restart Memory Game</button></div>
+</div>
+
+<div class="section">
+<h2>👤 Profile</h2>
+<p>Username: <strong id="profileName"></strong></p><br>
+<p>🎮 Game Score: <strong id="profileGameScore">0</strong></p>
+<p>🧠 GK Score: <strong id="profileGKScore">0</strong></p>
+<body>
+    <h1>Click here for New Game</h1>
+    <A href ="https://arbajkhan05.github.io/Superbike-Game3D/" target="blank">click here</A>
+    <img scr="https://via.placeholder.com/300">
+</body>
+</div>
+
+<div class="section">
+<div class="contact-box">
+<h2 class="contact-title">📞Contact Me</h2>
+<p class="contact-info">📧 Email: <strong>arbajkhan78667800@gmail.com</strong></p>
+<p class="contact-info"><strong>Thank you for visiting my Arblauka</strong></p>
+</div>
+</div>
+
+</main>
+</div>
+<script>
+function getUsers(){
+  try {
+    return JSON.parse(localStorage.getItem("gameUsers")) || [];
+  } catch(e) {
+    return [];
+  }
+}
+
+function saveUsers(users){
+  localStorage.setItem("gameUsers", JSON.stringify(users));
+}
+
+function showRegister(){
+  document.getElementById("loginPage").style.display="none";
+  document.getElementById("registerPage").style.display="block";
+}
+
+function showLogin(){
+  document.getElementById("registerPage").style.display="none";
+  document.getElementById("loginPage").style.display="block";
+}
+
+function register(){
+  const username=document.getElementById("registerUsername").value.trim();
+  const password=document.getElementById("registerPassword").value;
+  const confirmPassword=document.getElementById("confirmPassword").value;
+  const error=document.getElementById("registerError");
+
+  if(!username || !password){
+    error.innerText="Enter username and password.";
+    return;
+  }
+
+  if(password!==confirmPassword){
+    error.innerText="Passwords do not match.";
+    return;
+  }
+
+  const users=getUsers();
+
+  if(users.some(u=>u.username.toLowerCase()===username.toLowerCase())){
+    error.innerText="Username already exists.";
+    return;
+  }
+
+  users.push({username,password,gameScore:0,gkScore:0});
+  saveUsers(users);
+  alert("Account successfully created!");
+
+  ["registerUsername","registerPassword","confirmPassword"].forEach(id=>{
+    document.getElementById(id).value="";
+  });
+
+  showLogin();
+}
+
+function login(){
+  const username=document.getElementById("loginUsername").value.trim();
+  const password=document.getElementById("loginPassword").value;
+
+  const user=getUsers().find(u=>u.username===username && u.password===password);
+
+  if(!user){
+    document.getElementById("loginError").innerText="Username or password is incorrect.";
+    return;
+  }
+
+  localStorage.setItem("loggedInUser",user.username);
+  openDashboard();
+}
+
+function openDashboard(){
+  const username=localStorage.getItem("loggedInUser");
+  const user=getUsers().find(u=>u.username===username);
+
+  if(!user){
+    localStorage.removeItem("loggedInUser");
+    document.getElementById("dashboard").style.display="none";
+    document.getElementById("loginPage").style.display="block";
+    return;
+  }
+
+  document.getElementById("loginPage").style.display="none";
+  document.getElementById("registerPage").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+
+  document.getElementById("playerName").innerText=user.username;
+  document.getElementById("profileName").innerText=user.username;
+
+  updateScores();
+  drawJumpGame();
+}
+
+function logout(){
+  jumpGameStarted=false;
+  localStorage.removeItem("loggedInUser");
+  document.getElementById("dashboard").style.display="none";
+  document.getElementById("loginPage").style.display="block";
+  document.getElementById("loginUsername").value="";
+  document.getElementById("loginPassword").value="";
+}
+
+function updateScores(){
+  const username=localStorage.getItem("loggedInUser");
+  const user=getUsers().find(u=>u.username===username);
+  if(!user)return;
+
+  document.getElementById("gameScore").innerText=user.gameScore;
+  document.getElementById("gkScore").innerText=user.gkScore;
+  document.getElementById("totalScore").innerText=user.gameScore+user.gkScore;
+  document.getElementById("profileGameScore").innerText=user.gameScore;
+  document.getElementById("profileGKScore").innerText=user.gkScore;
+}
+
+function addGameScore(points){
+  const users=getUsers();
+  const username=localStorage.getItem("loggedInUser");
+  const user=users.find(u=>u.username===username);
+  if(!user)return;
+  user.gameScore+=points;
+  saveUsers(users);
+  updateScores();
+}
+
+function addGKScore(points){
+  const users=getUsers();
+  const username=localStorage.getItem("loggedInUser");
+  const user=users.find(u=>u.username===username);
+  if(!user)return;
+  user.gkScore+=points;
+  saveUsers(users);
+  updateScores();
+}
+
+/* TIC-TAC-TOE */
+let board=["","","","","","","","",""];
+let gameOver=false;
+
+function createBoard(){
+  const boardElement=document.getElementById("board");
+  boardElement.innerHTML="";
+
+  board.forEach((value,index)=>{
+    const cell=document.createElement("div");
+    cell.className="cell";
+    cell.innerText=value;
+    cell.onclick=()=>playerMove(index);
+    boardElement.appendChild(cell);
+  });
+}
+
+function playerMove(index){
+  if(board[index]!=="" || gameOver)return;
+  if(document.getElementById("dashboard").style.display!=="block")return;
+
+  board[index]="X";
+  createBoard();
+
+  if(checkWinner("X")){
+    document.getElementById("gameMessage").innerText="🎉 You win! +10 points";
+    addGameScore(10);
+    gameOver=true;
+    return;
+  }
+
+  if(board.every(cell=>cell!=="")){
+    document.getElementById("gameMessage").innerText="🤝 Match draw!";
+    gameOver=true;
+    return;
+  }
+
+  computerMove();
+}
+
+function computerMove(){
+  if(gameOver)return;
+
+  const empty=board.map((v,i)=>v===""?i:null).filter(i=>i!==null);
+  if(!empty.length)return;
+
+  board[empty[Math.floor(Math.random()*empty.length)]]="O";
+  createBoard();
+
+  if(checkWinner("O")){
+    document.getElementById("gameMessage").innerText="😅 Computer wins! Try again.";
+    gameOver=true;
+    return;
+  }
+
+  if(board.every(cell=>cell!=="")){
+    document.getElementById("gameMessage").innerText="🤝 Match draw!";
+    gameOver=true;
+  }
+}
+
+function checkWinner(player){
+  const wins=[
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  return wins.some(combo=>combo.every(i=>board[i]===player));
+}
+
+function restartGame(){
+  board=["","","","","","","","",""];
+  gameOver=false;
+  document.getElementById("gameMessage").innerText="";
+  createBoard();
+}
+
+/* JUMPING GAME */
+const jumpCanvas=document.getElementById("jumpGame");
+const ctx=jumpCanvas.getContext("2d");
+
+let player={x:60,y:180,width:35,height:45,velocityY:0,jumping:false};
+let obstacle={x:600,y:195,width:30,height:30};
+let jumpScore=0;
+let jumpSpeed=5;
+let maxJumpSpeed=18;
+let jumpGameOver=false;
+let jumpGameStarted=false;
+
+function drawJumpGame(){
+  ctx.clearRect(0,0,jumpCanvas.width,jumpCanvas.height);
+  ctx.fillStyle="#8ed6ff";
+  ctx.fillRect(0,0,jumpCanvas.width,jumpCanvas.height);
+  ctx.fillStyle="#4caf50";
+  ctx.fillRect(0,225,jumpCanvas.width,25);
+  ctx.fillStyle="#ff3333";
+  ctx.fillRect(player.x,player.y,player.width,player.height);
+  ctx.fillStyle="#333";
+  ctx.fillRect(obstacle.x,obstacle.y,obstacle.width,obstacle.height);
+  ctx.fillStyle="#111";
+  ctx.font="20px Arial";
+  ctx.fillText("Score: "+jumpScore,20,30);
+}
+
+function startJumpGame(){
+  if(document.getElementById("dashboard").style.display!=="block")return;
+  if(jumpGameOver){
+    restartJumpGame();
+    return;
+  }
+  jumpGameStarted=true;
+  document.getElementById("jumpMessage").innerText="Game started! Press Space or tap JUMP.";
+}
+
+function jumpPlayer(){
+  if(document.getElementById("dashboard").style.display!=="block" || !jumpGameStarted)return;
+  if(jumpGameOver){
+    restartJumpGame();
+    return;
+  }
+  if(!player.jumping){
+    player.velocityY=-12;
+    player.jumping=true;
+  }
+}
+
+function updateJumpGame(){
+  // Fix: game only runs after Start Game is pressed.
+  if(document.getElementById("dashboard").style.display!=="block" || !jumpGameStarted)return;
+  if(jumpGameOver)return;
+
+  player.velocityY+=0.6;
+  player.y+=player.velocityY;
+
+  if(player.y>=180){
+    player.y=180;
+    player.velocityY=0;
+    player.jumping=false;
+  }
+
+  obstacle.x-=jumpSpeed;
+
+  if(obstacle.x < -obstacle.width){
+    obstacle.x=jumpCanvas.width;
+    jumpScore++;
+    document.getElementById("jumpScore").innerText=jumpScore;
+
+    if(jumpScore%5===0){
+      jumpSpeed=Math.min(jumpSpeed+0.8,maxJumpSpeed);
+      document.getElementById("jumpSpeedText").innerText=jumpSpeed.toFixed(1);
+      addGameScore(5);
+    }
+  }
+
+  if(player.x<obstacle.x+obstacle.width &&
+     player.x+player.width>obstacle.x &&
+     player.y<obstacle.y+obstacle.height &&
+     player.y+player.height>obstacle.y){
+    jumpGameOver=true;
+    jumpGameStarted=false;
+    document.getElementById("jumpMessage").innerText=
+      "💥 Game Over! Score: "+jumpScore+". Tap Restart to play again.";
+  }
+
+  drawJumpGame();
+}
+
+function restartJumpGame(){
+  player={x:60,y:180,width:35,height:45,velocityY:0,jumping:false};
+  obstacle.x=jumpCanvas.width;
+  jumpScore=0;
+  jumpSpeed=5;
+  jumpGameOver=false;
+  jumpGameStarted=true;
+
+  document.getElementById("jumpScore").innerText="0";
+  document.getElementById("jumpSpeedText").innerText="5";
+  document.getElementById("jumpMessage").innerText="Game restarted! Press Space or tap JUMP.";
+  drawJumpGame();
+}
+
+document.addEventListener("keydown",event=>{
+  if(event.code==="Space" &&
+     document.getElementById("dashboard").style.display==="block" &&
+     jumpGameStarted){
+    event.preventDefault();
+    jumpPlayer();
+  }
+});
+/* GK QUIZ */
+const questions=[
+{question:"भारत की राजधानी क्या है?",options:["Mumbai","Delhi","Kolkata","Bihar"],answer:"Delhi"},
+{question:"भारत का राष्ट्रीय पशु कौन सा है?",options:["Lion","Tiger","Elephant","Leopard"],answer:"Tiger"},
+{question:"भारत का संविधान कब लागू हुआ?",options:["15 August 1947","26 January 1950","2 October 1947","26 November 1949"],answer:"26 January 1950"},
+{question:"Computer का brain किसे कहा जाता है?",options:["RAM","Hard Disk","CPU","Keyboard"],answer:"CPU"},
+{question:"Who was the first Prime Minister of India?",options:["Dr. Rajendra Prasad","Jawaharlal Nehru","Sardar Vallabhbhai Patel","Lal Bahadur Shastri"],answer:"Jawaharlal Nehru"},
+{question:"Where is the capital of Bihar?",options:["Bettiah","Motihari","Patna","Mumbai"],answer:"Patna"},
+{question:"When did World War I take place?",options:["1905-1910","1914-1918","1919-1923","1939-1945"],answer:"1914-1918"},
+{question:"The Jallianwala Bagh massacre took place in which year?",options:["1915","1917","1919","1920"],answer:"1919"},
+{question:"When did India become independent?",options:["15 August 1947","26 January 1950","2 October 1950","15 August 1948"],answer:"15 August 1947"},
+{question:"Who built the Taj Mahal?",options:["Akbar","Shah Jahan","Aurangzeb","Baber"],answer:"Shah Jahan"},
+{question:"Which of these is used for storing data?",options:["Hard disk","Monitor","Keyboard","Speaker"],answer:"Hard disk"},
+{question:"Which device is commonly used to move the pointer on a computer screen?",options:["Keyboard","Mouse","Printer","CPU"],answer:"Mouse"},
+{question:"What is the full form of USB?",options:["Universal Serial Bus","United System Bus","Universal System Board","User Serial Bus"],answer:"Universal Serial Bus"},
+{question:"Which one is an operating system?",options:["Windows","Google","YouTube","Facebook"],answer:"Windows"},
+{question:"What is the currency of India?",options:["Dollar","Pound","Rupee","Dinar"],answer:"Rupee"},
+{question:"What is the National Bird of India?",options:["Sparrow","Peacock","Parrot","Eagle"],answer:"Peacock"},
+{question:"What was the name of India's first Moon Mission?",options:["Chandrayaan-1","Mangalyaan","Gaganyaan","Vikram-1"],answer:"Chandrayaan-1"},
+{question:"In which year did India win its first Cricket World Cup?",options:["1975","1999","1983","2011"],answer:"1983"},
+{question:"Which is the national river of India?",options:["Yamuna","Ganga","Godavari","Narmada"],answer:"Ganga"},
+{question:"Which is the highest civilian award of India?",options:["Padma Shri","Padma Bhushan","Padma Vibhushan","Bharat Ratna"],answer:"Bharat Ratna"},
+{question:"HTML का पूरा नाम क्या है?",options:["Hyper Text Markup Language","High Text Machine Language","Hyperlink Text Management Language","Home Tool Markup Language"],answer:"Hyper Text Markup Language"},
+{question:"What is the minimum voting age in India?",options:["16 years", "18 years", "21 years", "25 years"],answer:"18 years"},
+{question:"When was Mahatma Gandhi born?",options:["2 October 1869","15 August 1947","9 August 1942","2 October 1859"],answer:"2 October 1869"},
+{question:"Who was the first Mughal emperor of India?",options:["Akbar","Babur","Shah Jahan","Aurangzeb"],answer:"Babur"},
+{question:"Which is the smallest Indian state by area?",options:["Sikkim","Goa","Tripura","Manipur"],answer:"Goa"},
+{question:"The Thar Desert is mainly located in which Indian state?",options:["Gujrat","Rajasthan","Bihar","Punjab"],answer:"Rajasthan"},
+{question:"Which Indian state is famous for tea?",options:["Assam","Bihar","Rajasthan","Westbangal"],answer:"Assam"},
+{question:"Which is the largest continent in the world?",options:["Africa","Europe","Asia","Australia"],answer:"Asia"},
+{question:"Which organ pumps blood throughot the human body?",options:["Brain","Lungs","Heart","Kidney"],answer:"Heart"},
+{question:"Which planet is closestnto the sun?",options:["Venus","Earth","Mercury","Jupeter"],answer:"Mercury"},
+{question:"How many chromosomes are normally present in a human body cell?",options:["23","46","44","48"],answer:"46"},
+{question:"Where is the Captial of Japan?",options:["Beijing","Tokyo","Seoul","Herosima"],answer:"Tokyo"},
+{question:"Who invented the telephone?",options:["Edison","Newton","Alexander Graham Bell","Einstein"],answer:"Alexander Graham Bell"},
+{question:"Who is the Largest Planet?",options:["Earth","Mars","Jupiter","Venus"],answer:"Jupiter"},
+{question:"Currency of Japan?",options:["Dollar","Yen","Euro","Pound"],answer:"Yen"},
+{question:"Who wrote India's National Anthem?",options:["Mahatma Gandhi","Rabindranath Tagore","Bankim Chandra","Subhash Chandra Bose"],answer:"Rabindranath Tagore"}
+];
+
+let currentQuestion=0;
+let quizScore=0;
+let answeredCurrent=false;
+
+function showQuestion(){
+  const q=questions[currentQuestion];
+  answeredCurrent=false;
+  document.getElementById("gkQuestion").innerText=q.question;
+  const box=document.getElementById("options");
+  box.innerHTML="";
+
+  q.options.forEach(option=>{
+    const button=document.createElement("button");
+    button.className="option";
+    button.innerText=option;
+    button.onclick=()=>checkAnswer(option,button);
+    box.appendChild(button);
+  });
+
+  document.getElementById("quizScore").innerText=quizScore;
+}
+
+function checkAnswer(selected,clickedButton){
+  if(answeredCurrent)return;
+  answeredCurrent=true;
+
+  const q=questions[currentQuestion];
+  const buttons=document.querySelectorAll("#options button");
+
+  buttons.forEach(b=>{
+    b.disabled=true;
+    if(b.innerText===q.answer)b.style.background="#26734d";
+  });
+
+  if(selected===q.answer){
+    quizScore+=5;
+    addGKScore(5);
+    alert("✅ Correct! +5 points");
+  }else{
+    clickedButton.style.background="#a83232";
+    alert("❌ Wrong answer.\nCorrect answer: "+q.answer);
+  }
+
+  document.getElementById("quizScore").innerText=quizScore;
+}
+
+function nextQuestion(){
+  currentQuestion=(currentQuestion+1)%questions.length;
+  showQuestion();
+}
+
+/* MEMORY MATCH GAME */
+const memoryEmojis=["🐼","🚀","🎯","🍕","⚽","🌟","🎧","🦊"];
+let memoryDeck=[];
+let firstCard=null;
+let secondCard=null;
+let lockMemory=false;
+let moves=0;
+let matchedPairs=0;
+let memoryFinished=false;
+
+function startMemoryGame(){
+  memoryDeck=[...memoryEmojis,...memoryEmojis];
+  memoryDeck.sort(()=>Math.random()-0.5);
+
+  firstCard=null;
+  secondCard=null;
+  lockMemory=false;
+  moves=0;
+  matchedPairs=0;
+  memoryFinished=false;
+
+  document.getElementById("memoryMoves").innerText="0";
+  document.getElementById("memoryPairs").innerText="0";
+  document.getElementById("memoryMessage").innerText="Tap any two cards to find a pair.";
+
+  const grid=document.getElementById("memoryGrid");
+  grid.innerHTML="";
+
+  memoryDeck.forEach((emoji,index)=>{
+    const btn=document.createElement("button");
+    btn.className="memory-card";
+    btn.innerText="❔";
+    btn.dataset.emoji=emoji;
+    btn.dataset.index=index;
+    btn.setAttribute("aria-label","Hidden memory card");
+    btn.onclick=()=>flipMemoryCard(btn);
+    grid.appendChild(btn);
+  });
+}
+
+function flipMemoryCard(card){
+  if(lockMemory || memoryFinished ||
+     card.classList.contains("matched") || card===firstCard)return;
+
+  card.innerText=card.dataset.emoji;
+  card.disabled=true;
+
+  if(!firstCard){
+    firstCard=card;
+    return;
+  }
+
+  secondCard=card;
+  moves++;
+  document.getElementById("memoryMoves").innerText=moves;
+
+  if(firstCard.dataset.emoji===secondCard.dataset.emoji){
+    firstCard.classList.add("matched");
+    secondCard.classList.add("matched");
+    matchedPairs++;
+
+    document.getElementById("memoryPairs").innerText=matchedPairs;
+    addGameScore(5);
+    document.getElementById("memoryMessage").innerText="🎉 Match found! +5 game points.";
+
+    firstCard=null;
+    secondCard=null;
+
+    if(matchedPairs===memoryEmojis.length){
+      memoryFinished=true;
+      document.getElementById("memoryMessage").innerText=
+        "🏆 Great job! All pairs found in "+moves+" moves!";
+    }
+  }else{
+    lockMemory=true;
+    document.getElementById("memoryMessage").innerText="Not a match — try again!";
+
+    setTimeout(()=>{
+      firstCard.innerText="❔";
+      secondCard.innerText="❔";
+      firstCard.disabled=false;
+      secondCard.disabled=false;
+      firstCard=null;
+      secondCard=null;
+      lockMemory=false;
+    },700);
+  }
+}
+
+/* PAGE LOAD */
+window.onload=function(){
+  createBoard();
+  showQuestion();
+  startMemoryGame();
+  drawJumpGame();
+
+  setInterval(updateJumpGame,30);
+
+  if(localStorage.getItem("loggedInUser")){
+    openDashboard();
+  }
+};
+</script>
+</body>
+</html>
